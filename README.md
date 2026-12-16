@@ -30,3 +30,7 @@ Supabase's default email sender is intended for testing and has restrictive send
 ## Security
 
 The public anon/publishable key is expected in frontend code; RLS is the security boundary. Never embed a service-role/secret key. Keep Supabase Auth protections enabled, use strong passwords, and review RLS policies before public launch. Progress photos remain device-local in this version.
+
+
+### Exercise image update (v9)
+Exercise thumbnails now use exercise-specific search terms rather than one shared stock image. They are loaded from LoremFlickr, so an internet connection is required for thumbnails and image relevance can vary by search result.
