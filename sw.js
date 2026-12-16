@@ -1,4 +1,4 @@
-const CACHE='fittrack-shell-v2';
+const CACHE='fittrack-shell-v3';
 const BASE=new URL('./', self.registration.scope);
 const SHELL=[new URL('./', self.registration.scope).href,new URL('index.html', self.registration.scope).href,new URL('manifest.webmanifest', self.registration.scope).href];
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.all(SHELL.map(async url=>{try{const response=await fetch(url);if(response.ok)await cache.put(url,response)}catch(_){}}));await self.skipWaiting()})())});

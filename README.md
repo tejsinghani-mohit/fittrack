@@ -22,7 +22,7 @@ Run `python3 -m http.server 8000` from this folder and open `http://localhost:80
 
 - Four-day strength programme across 8 weeks
 - Workout completion by week/day/exercise
-- Cardio log for treadmill, cycling, EFX and outdoor walking
+- Cardio log for treadmill, cycling, EFX and outdoor walking, including treadmill speed, calories, peak/average incline and interval notes
 - Weekly weight and waist measurements with charts
 - Nutrition log for calories and protein
 - Progress photo gallery
