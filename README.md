@@ -1,38 +1,21 @@
-# FitTrack — GitHub Pages website
+# FitTrack — GitHub Pages
 
-A mobile-first, installable 8-week home fitness tracker. It runs as a static website and stores your logs in this browser on this device.
+A mobile-first, installable personal fitness tracker for an 8-week home workout programme.
 
-## Publish with GitHub Pages
+## Deploy / update
+1. Extract the ZIP.
+2. Upload the contents of `fittrack_github_pages` to the root of your `fittrack` GitHub repository (replace the older files).
+3. Commit to the `main` branch and allow GitHub Pages to finish deploying.
+4. Open `https://tejsinghani-mohit.github.io/fittrack/` and refresh. If an older version remains cached, close and reopen the installed PWA or refresh after the service worker updates.
 
-1. Create a **new public GitHub repository** named `fittrack` (or any name you prefer).
-2. Upload **all files in this folder** to the repository root. Make sure `index.html`, `manifest.webmanifest`, `sw.js`, and `.nojekyll` are at the top level.
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch `main`, folder `/(root)`, then click **Save**.
-6. Wait for GitHub Pages to publish. Your site URL will look like `https://YOUR-USERNAME.github.io/fittrack/`.
-7. Open that HTTPS URL in Safari on iPhone, tap **Share → Add to Home Screen**.
-
-If you name the repository `YOUR-USERNAME.github.io`, GitHub Pages uses the root URL `https://YOUR-USERNAME.github.io/`.
-
-## Local preview
-
-Run `python3 -m http.server 8000` from this folder and open `http://localhost:8000`.
-
-## Included features
-
-- Four-day strength programme across 8 weeks
-- Workout completion by week/day/exercise
-- Cardio log for treadmill, cycling, EFX and outdoor walking, including treadmill speed, calories, peak/average incline and interval notes
-- Weekly weight and waist measurements with charts
-- Nutrition log for calories and protein
-- Progress photo gallery
-- JSON backup export/import and reset
-- PWA manifest and offline app-shell caching
+## Progress dashboard
+- 7-day, 30-day and 8-week cardio summaries: minutes, sessions, distance and logged calories.
+- Weekly cardio minutes compared with a 150-minute reference target.
+- Strength programme completion based on workouts marked complete.
+- Weight and waist check-ins with trend charts.
 
 ## Data and privacy
-
-Workout, cardio, nutrition, measurements and photos are stored in the browser's local storage on the device where you use the site. They are not automatically synced to GitHub or another device. Export a JSON backup regularly. Clearing browser data may erase your logs.
-
-Images and video demonstrations require an internet connection. Exercise image tiles currently use a general fitness image; video links open targeted YouTube search results rather than curated embedded lessons.
-
-This is a self-tracking tool, not medical advice.
+- Records are stored locally in the browser on the device using `localStorage` (`fittrack_v1`). There is no account, backend or automatic cross-device sync.
+- Updating the app files does not intentionally clear existing FitTrack records. Export a JSON backup before replacing files as a precaution.
+- Cardio calorie values are estimates entered by the user or treadmill; they are not precise measurements.
+- Exercise photos/video search links require an internet connection.
