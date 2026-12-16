@@ -1,21 +1,36 @@
-# FitTrack — GitHub Pages
+# FitTrack — GitHub Pages + Supabase Cloud Sync
 
-A mobile-first, installable personal fitness tracker for an 8-week home workout programme.
+FitTrack remains a static website/PWA hosted on GitHub Pages. Supabase provides passwordless email-link authentication and a private PostgreSQL JSON record for each user.
 
-## Deploy / update
-1. Extract the ZIP.
-2. Upload the contents of `fittrack_github_pages` to the root of your `fittrack` GitHub repository (replace the older files).
-3. Commit to the `main` branch and allow GitHub Pages to finish deploying.
-4. Open `https://tejsinghani-mohit.github.io/fittrack/` and refresh. If an older version remains cached, close and reopen the installed PWA or refresh after the service worker updates.
+## 1. Create the Supabase backend
 
-## Progress dashboard
-- 7-day, 30-day and 8-week cardio summaries: minutes, sessions, distance and logged calories.
-- Weekly cardio minutes compared with a 150-minute reference target.
-- Strength programme completion based on workouts marked complete.
-- Weight and waist check-ins with trend charts.
+1. Create a project at https://supabase.com/.
+2. In the Supabase dashboard, open **SQL Editor → New query**.
+3. Run the complete contents of `supabase-setup.sql`.
+4. Open **Project Settings → API** (or **Connect**) and copy the Project URL and the public `anon` / `publishable` key. Never use or publish the `service_role` / secret key.
+5. In **Authentication → URL Configuration**, add your GitHub Pages URL to **Redirect URLs**, for example `https://YOUR-USERNAME.github.io/fittrack/`. Set the Site URL to the same URL if desired.
+6. In **Authentication → Providers → Email**, ensure email sign-in is enabled. Configure SMTP if you want reliable production delivery; Supabase's default email service has sending limits.
+
+## 2. Deploy the website
+
+Upload the contents of this folder (including `supabase-setup.sql`) to the root of your `fittrack` GitHub repository and commit to `main`. Keep GitHub Pages configured to deploy from the repository root.
+
+## 3. Connect FitTrack
+
+1. Open the deployed website and go to **More → Cloud sync & account**.
+2. Paste the Supabase **Project URL** and public **anon / publishable key**, then select **Save connection settings**.
+3. Enter your email and select **Send sign-in link**. Open the email link on the same device/browser.
+4. On the first sign-in, if the account has no cloud record, FitTrack uploads the current device's data automatically. If a cloud record already exists, choose **Use cloud data** or **Upload this device**. The choice is explicit to avoid silently overwriting either copy.
 
 ## Data and privacy
-- Records are stored locally in the browser on the device using `localStorage` (`fittrack_v1`). There is no account, backend or automatic cross-device sync.
-- Updating the app files does not intentionally clear existing FitTrack records. Export a JSON backup before replacing files as a precaution.
-- Cardio calorie values are estimates entered by the user or treadmill; they are not precise measurements.
-- Exercise photos/video search links require an internet connection.
+
+- Workout completion, exercise checks, cardio sessions, body measurements, food logs and targets sync to `public.fittrack_data`.
+- Row Level Security is enabled. The policies restrict each authenticated user to their own `user_id` row.
+- The public anon/publishable key is intended for browser use; the SQL policies are the security boundary. Never put a Supabase service-role/secret key in this website.
+- Local browser storage remains an offline cache. Changes are queued and uploaded shortly after edits when online and signed in. If a sync error appears, the local copy is still saved; reconnect and retry by making a change or reloading while online.
+- Progress photos remain local to the browser in this version and are not uploaded.
+- Use **Export backup** before switching devices or making major changes. Existing device data is not automatically merged with an existing cloud record; the first sign-in asks which copy to use.
+
+## Important
+
+This is a single-user-per-account sync design, not a multi-user sharing feature. Do not share your account. Supabase project usage, email delivery and retention are subject to your Supabase plan and settings.

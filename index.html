@@ -12,7 +12,7 @@
 </head>
 <body>
 <div class="wrap">
-<header class="top"><div class="brand">fit<span>track</span> <span style="color:#a0aaa4;font-size:11px;font-weight:600">8 WEEKS</span></div><span class="pill">● LOCAL MODE</span></header>
+<header class="top"><div class="brand">fit<span>track</span> <span style="color:#a0aaa4;font-size:11px;font-weight:600">8 WEEKS</span></div><span class="pill" id="syncBadge">● DEVICE ONLY</span></header>
 <main>
 <section id="home" class="page active">
 <div class="hero"><div class="eyebrow">YOUR PERSONAL FITNESS JOURNEY</div><h1>Stronger, fitter,<br>one day at a time.</h1><p>Four training days. Better habits. Sustainable progress.</p><div class="stats"><div class="stat"><b id="heroWeight">86</b><small>kg current</small></div><div class="stat"><b>82–83</b><small>kg goal range</small></div><div class="stat"><b id="heroWeek">1/8</b><small>programme week</small></div></div></div>
@@ -66,7 +66,17 @@
 <section id="settings" class="page">
 <div class="section"><h2>Settings & data</h2></div>
 <div class="card"><h3>Personal targets</h3><div class="row"><div class="field"><label>Starting weight (kg)</label><input id="settingStart" type="number" value="86"></div><div class="field"><label>Goal weight (kg)</label><input id="settingGoal" type="number" value="82"></div></div><div class="field"><label>Daily step goal</label><input id="settingSteps" type="number" value="8000"></div><button class="btn full" id="saveSettings">Save targets</button></div>
-<div class="section"><h2>Backup & privacy</h2></div><div class="card"><p class="muted">Your records are stored in this browser on this device. Clearing browser data or changing devices may remove them. Export a backup regularly.</p><div class="row"><button class="btn secondary" id="exportData">Export backup</button><button class="btn ghost" id="importButton">Import backup</button><input type="file" id="importFile" accept="application/json" hidden></div><button class="btn ghost full" style="margin-top:10px" id="resetData">Reset all app data</button></div>
+<div class="section"><h2>Cloud sync & account</h2></div><div class="card">
+<p class="muted">Connect FitTrack to your own Supabase project to sync workouts, cardio, measurements, nutrition and targets across devices. Your Supabase anon key is public by design; database Row Level Security protects each account.</p>
+<div class="field"><label>Supabase project URL</label><input id="sbUrl" type="url" placeholder="https://your-project.supabase.co"></div>
+<div class="field"><label>Supabase anon / publishable key</label><input id="sbKey" type="text" placeholder="sb_publishable_… or anon key"></div>
+<button class="btn secondary full" id="saveCloudConfig">Save connection settings</button>
+<div class="field" style="margin-top:16px"><label>Email for passwordless sign-in</label><input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email"></div>
+<div class="row"><button class="btn full" id="sendMagicLink">Send sign-in link</button><button class="btn ghost full" id="signOut">Sign out</button></div>
+<p id="cloudStatus" class="small" aria-live="polite">Not connected. Configure Supabase and run the SQL setup first.</p>
+<div id="migrationChoices" style="display:none"><p class="small"><b>Existing data found.</b> Choose which copy to keep for this account:</p><div class="row"><button class="btn secondary full" id="useCloudData">Use cloud data</button><button class="btn full" id="uploadLocalData">Upload this device</button></div></div>
+</div>
+<div class="section"><h2>Backup & privacy</h2></div><div class="card"><p class="muted">Workout, cardio, body measurements, food logs and targets are stored on this device and, when signed in, synced to your private cloud record. Progress photos remain on this device in this version. Export a backup regularly.</p><div class="row"><button class="btn secondary" id="exportData">Export backup</button><button class="btn ghost" id="importButton">Import backup</button><input type="file" id="importFile" accept="application/json" hidden></div><button class="btn ghost full" style="margin-top:10px" id="resetData">Reset all app data</button></div>
 <div class="section"><h2>Programme notes</h2></div><div class="card muted">Use controlled repetitions and leave 2–3 reps in reserve. Warm up for 5–8 minutes. Stop if you experience pain, dizziness or unusual breathlessness. Rest at least one day between demanding sessions.</div>
 </section>
 </main>
@@ -74,6 +84,7 @@
 <nav class="tabs">
 <button class="active" data-tab="home"><span>⌂</span>Home</button><button data-tab="workouts"><span>▦</span>Workouts</button><button data-tab="cardio"><span>♡</span>Cardio</button><button data-tab="progress"><span>↗</span>Progress</button><button data-tab="nutrition"><span>◉</span>Nutrition</button><button data-tab="settings"><span>⚙</span>More</button>
 </nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY='fittrack_v1';
 const plan=[
@@ -85,7 +96,7 @@ const plan=[
 let db=load();
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){return fresh()}}
 function fresh(){return {start:86,goal:82,steps:8000,checks:{},done:{},cardio:[],progress:[{week:0,weight:86,waist:null,notes:'Starting point'}],foods:[],photos:[]}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Storage is full. Export your data and remove some photos.')}render()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Storage is full. Export your data and remove some photos.')}render();queueCloudSave()}
 function today(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function weekNo(){let first=db.progress.find(x=>x.week===0);let d=new Date();return Math.min(8,Math.max(1,Math.floor((d-new Date(first?.date||d))/604800000)+1))}
@@ -123,6 +134,23 @@ $('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type
 $('importButton').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!x.progress||!x.cardio)throw 0;db=x;save();alert('Backup imported.')}catch(_){alert('Invalid FitTrack backup file.')}};
 $('resetData').onclick=()=>{if(confirm('Delete all FitTrack data on this device? Export a backup first if needed.')){db=fresh();save()}};
 $('photoInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{db.photos.push(r.result);save()};r.readAsDataURL(f)};
+// Supabase cloud sync. The local copy remains the offline cache.
+const CLOUD_CFG='fittrack_supabase_config_v1';let sb=null,cloudUser=null,syncTimer=null,cloudReady=false;
+function cloudMsg(t){const el=$('cloudStatus');if(el)el.textContent=t}
+function setBadge(t){const el=$('syncBadge');if(el)el.textContent=t}
+function getCloudConfig(){try{return JSON.parse(localStorage.getItem(CLOUD_CFG)||'{}')}catch(_){return {}}}
+function initSupabase(){const c=getCloudConfig();if($('sbUrl'))$('sbUrl').value=c.url||'';if($('sbKey'))$('sbKey').value=c.key||'';if(!c.url||!c.key||!window.supabase){setBadge('● DEVICE ONLY');return}try{sb=window.supabase.createClient(c.url,c.key);sb.auth.onAuthStateChange((event,session)=>{cloudUser=session?.user||null;if(cloudUser){cloudMsg('Signed in as '+cloudUser.email+'. Checking your cloud data…');setBadge('● SYNCING');setTimeout(loadCloudData,0)}else{cloudReady=false;setBadge('● DEVICE ONLY');cloudMsg('Not signed in. Your device data remains available.')}});sb.auth.getSession().then(({data})=>{cloudUser=data.session?.user||null;if(cloudUser)loadCloudData();else{cloudMsg('Supabase configured. Sign in with your email to enable cloud sync.');setBadge('● SIGN IN')}})}catch(e){cloudMsg('Could not initialise Supabase: '+e.message)}}
+function cloudPayload(){const copy=JSON.parse(JSON.stringify(db));delete copy.photos;return copy}
+async function loadCloudData(){if(!sb||!cloudUser)return;try{const {data,error}=await sb.from('fittrack_data').select('payload,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error)throw error;if(data?.payload){$('migrationChoices').style.display='block';cloudMsg('Cloud data exists (updated '+new Date(data.updated_at).toLocaleString()+'). Choose cloud data or upload this device data.');cloudReady=false;}else{const local=localStorage.getItem(KEY);if(local){const {error:upErr}=await sb.from('fittrack_data').upsert({user_id:cloudUser.id,payload:cloudPayload(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(upErr)throw upErr;}cloudReady=true;$('migrationChoices').style.display='none';cloudMsg('Cloud sync is active. This device data has been backed up.');setBadge('● CLOUD SYNC ON');}}catch(e){cloudMsg('Cloud sync error: '+(e.message||e)+' — check the SQL setup, URL and key.');setBadge('● SYNC ERROR')}}
+async function chooseCloud(){try{const {data,error}=await sb.from('fittrack_data').select('payload').eq('user_id',cloudUser.id).single();if(error)throw error;const devicePhotos=db.photos||[];db={...fresh(),...(data.payload||{}),photos:devicePhotos};localStorage.setItem(KEY,JSON.stringify(db));cloudReady=true;$('migrationChoices').style.display='none';setBadge('● CLOUD SYNC ON');cloudMsg('Cloud data loaded on this device.');render()}catch(e){cloudMsg('Could not load cloud data: '+e.message)}}
+async function uploadLocal(){try{const {error}=await sb.from('fittrack_data').upsert({user_id:cloudUser.id,payload:cloudPayload(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;cloudReady=true;$('migrationChoices').style.display='none';setBadge('● CLOUD SYNC ON');cloudMsg('This device data is now the cloud copy.');}catch(e){cloudMsg('Upload failed: '+e.message)}}
+function queueCloudSave(){if(!sb||!cloudUser||!cloudReady)return;clearTimeout(syncTimer);setBadge('● SYNC PENDING');syncTimer=setTimeout(async()=>{try{const {error}=await sb.from('fittrack_data').upsert({user_id:cloudUser.id,payload:cloudPayload(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;setBadge('● CLOUD SYNC ON');cloudMsg('All supported records synced at '+new Date().toLocaleTimeString()+'.')}catch(e){setBadge('● SYNC ERROR');cloudMsg('Saved on this device; cloud sync failed: '+e.message)}},900)}
+$('saveCloudConfig').onclick=()=>{const url=$('sbUrl').value.trim().replace(/\/$/,''),key=$('sbKey').value.trim();if(!/^https:\/\/.+\.supabase\.co$/.test(url)||!key)return alert('Enter a valid Supabase project URL and anon / publishable key.');localStorage.setItem(CLOUD_CFG,JSON.stringify({url,key}));initSupabase();cloudMsg('Connection settings saved on this device. Now sign in.');};
+$('sendMagicLink').onclick=async()=>{if(!sb)return alert('Save your Supabase URL and anon key first.');const email=$('authEmail').value.trim();if(!email)return alert('Enter your email address.');const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});cloudMsg(error?'Sign-in email failed: '+error.message:'Check your inbox for the FitTrack sign-in link. Open it on this device to sign in.')};
+$('signOut').onclick=async()=>{if(sb){const {error}=await sb.auth.signOut();if(error)cloudMsg('Sign out failed: '+error.message);else{cloudUser=null;cloudReady=false;setBadge('● DEVICE ONLY');cloudMsg('Signed out. Local data remains on this device.')}}};
+$('useCloudData').onclick=chooseCloud;$('uploadLocalData').onclick=uploadLocal;
+window.addEventListener('online',()=>{if(cloudUser&&cloudReady)queueCloudSave()});
+initSupabase();
 render();
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
