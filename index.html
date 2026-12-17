@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4f7f5"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta name="description" content="Your personal 8-week home fitness companion">
+<meta name="theme-color" content="#f4f7f5"><meta name="description" content="Your personal 8-week home fitness companion">
 <link rel="manifest" href="manifest.webmanifest">
 <title>FitTrack — Your Fitness</title>
 <style>
@@ -244,6 +244,6 @@ $('useCloudData').onclick=chooseCloud;$('uploadLocalData').onclick=uploadLocal;
 window.addEventListener('online',()=>{if(cloudUser&&cloudReady)queueCloudSave()});
 initSupabase();
 render();
-if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
